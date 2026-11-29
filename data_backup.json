@@ -282,7 +282,14 @@
       "checks": {
         "1795328621919": false
       },
-      "schedules": [],
+      "schedules": [
+        {
+          "id": 1795915967882,
+          "time": "10:00",
+          "task": "学模电",
+          "status": "pending"
+        }
+      ],
       "meals": {
         "breakfast": "",
         "lunch": "",
