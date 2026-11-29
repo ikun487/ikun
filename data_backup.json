@@ -354,6 +354,12 @@
           "time": "17:30",
           "task": "休息10分钟",
           "status": "pending"
+        },
+        {
+          "id": 1795916247327,
+          "time": "17:40",
+          "task": "反激电源学习",
+          "status": "pending"
         }
       ],
       "meals": {
