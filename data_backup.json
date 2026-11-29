@@ -294,6 +294,12 @@
           "time": "11:00",
           "task": "休息10分钟",
           "status": "pending"
+        },
+        {
+          "id": 1795916017328,
+          "time": "11:10",
+          "task": "学模电",
+          "status": "pending"
         }
       ],
       "meals": {
