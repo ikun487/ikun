@@ -279,7 +279,9 @@
       "schedules": []
     },
     "2026-11-29": {
-      "checks": {},
+      "checks": {
+        "1795328621919": false
+      },
       "schedules": [],
       "meals": {
         "breakfast": "",
