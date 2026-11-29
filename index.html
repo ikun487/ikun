@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -9,7 +10,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#4f46e5">
-    <title>习惯与目标管理看板 (云同步版)</title>
+    <title>智能生活与目标看板</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
@@ -42,22 +43,23 @@
                 <p class="text-base font-bold mt-0.5" id="todayProgress">0/0</p>
             </div>
             <div>
-                <p class="text-[10px] text-indigo-200">目标突破</p>
-                <p class="text-base font-bold text-emerald-300 mt-0.5"><span id="activeGoalCount">0</span><span class="text-xs font-normal">个</span></p>
+                <p class="text-[10px] text-indigo-200">今日行程</p>
+                <p class="text-base font-bold text-sky-300 mt-0.5" id="todayScheduleProgress">0/0</p>
             </div>
             <div>
                 <p class="text-[10px] text-indigo-200">本月学习</p>
                 <p class="text-base font-bold text-amber-300 mt-0.5"><span id="monthStudyHours">0</span><span class="text-xs font-normal">h</span></p>
             </div>
             <div>
-                <p class="text-[10px] text-indigo-200">本月复盘</p>
-                <p class="text-base font-bold text-purple-200 mt-0.5"><span id="monthJournalCount">0</span><span class="text-xs font-normal">篇</span></p>
+                <p class="text-[10px] text-indigo-200">进行目标</p>
+                <p class="text-base font-bold text-emerald-300 mt-0.5"><span id="activeGoalCount">0</span><span class="text-xs font-normal">个</span></p>
             </div>
         </div>
     </header>
 
     <!-- 主体视图容器 -->
     <main class="p-4 max-w-lg mx-auto">
+        <!-- 顶部通用周次导航器 -->
         <div id="weekNavBar" class="flex items-center justify-between bg-white px-3.5 py-2.5 rounded-2xl shadow-sm border border-slate-100 mb-4">
             <button onclick="changeWeek(-1)" class="text-xs font-medium text-slate-500 active:text-indigo-600 px-2 py-1 rounded-lg bg-slate-50">◀ 上周</button>
             <div class="text-center" onclick="resetToCurrentWeek()">
@@ -70,18 +72,55 @@
         <!-- 视图 1：打卡面板 -->
         <section id="tab-habits" class="space-y-4">
             <div class="flex gap-2 bg-white p-2 rounded-2xl shadow-sm border border-slate-100">
-                <input type="text" id="habitInput" placeholder="新增每日目标，如：背单词..." class="flex-1 px-3 py-2 text-sm bg-transparent focus:outline-none select-text">
+                <input type="text" id="habitInput" placeholder="新增每日习惯，如：背单词..." class="flex-1 px-3 py-2 text-sm bg-transparent focus:outline-none select-text">
                 <button onclick="addHabit()" class="px-4 py-2 bg-indigo-600 active:bg-indigo-700 text-white text-sm font-medium rounded-xl shadow-sm">+ 添加</button>
             </div>
             <div id="habitMobileList" class="space-y-3"></div>
         </section>
 
-        <!-- 视图 2：目标突破 -->
+        <!-- 视图 2：【⏰ 每日行程表】（新增！） -->
+        <section id="tab-schedule" class="space-y-4 hidden">
+            <!-- 星期快速切换器 -->
+            <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100">
+                <div class="flex justify-between items-center mb-2 px-1">
+                    <span class="text-xs font-bold text-slate-700" id="scheduleDayBadge">今日行程</span>
+                    <span class="text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full" id="scheduleSummaryBadge">完成 0 / 0</span>
+                </div>
+                <div class="grid grid-cols-7 gap-1 bg-slate-100 p-1 rounded-xl" id="scheduleDaySelector"></div>
+            </div>
+
+            <!-- 添加行程表单 -->
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                <h3 class="text-sm font-bold text-slate-800">⏰ 添加日程安排</h3>
+                <div class="flex gap-1.5">
+                    <input type="time" id="scheduleTimeInput" value="09:00" class="w-24 px-2 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <input type="text" id="scheduleTaskInput" placeholder="要做什么？（如：复习控制理论）" class="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 select-text">
+                    <button onclick="addScheduleItem()" class="px-3.5 py-2 bg-indigo-600 active:bg-indigo-700 text-white text-xs font-medium rounded-xl shrink-0">+ 添加</button>
+                </div>
+                <!-- 快捷时间段模板 -->
+                <div class="flex gap-1.5 overflow-x-auto pb-0.5">
+                    <button onclick="quickFillSchedule('08:30', '晨间阅读与背单词')" class="shrink-0 text-[11px] bg-slate-100 active:bg-indigo-100 text-slate-600 px-2.5 py-1 rounded-lg">08:30 晨间学习</button>
+                    <button onclick="quickFillSchedule('14:00', '嵌入式代码调试 / 刷题')" class="shrink-0 text-[11px] bg-slate-100 active:bg-indigo-100 text-slate-600 px-2.5 py-1 rounded-lg">14:00 下午专注</button>
+                    <button onclick="quickFillSchedule('19:30', '运动锻炼 / 复盘总结')" class="shrink-0 text-[11px] bg-slate-100 active:bg-indigo-100 text-slate-600 px-2.5 py-1 rounded-lg">19:30 晚间复盘</button>
+                </div>
+            </div>
+
+            <!-- 行程时间轴列表 -->
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-2.5">
+                <div class="flex justify-between items-center mb-1">
+                    <h3 class="text-sm font-bold text-slate-800">📋 当日时间轴</h3>
+                    <span class="text-[10px] text-slate-400">右侧点击 ✓ 完成 / ❌ 未完成</span>
+                </div>
+                <div id="scheduleListContainer" class="space-y-2.5"></div>
+            </div>
+        </section>
+
+        <!-- 视图 3：目标突破 -->
         <section id="tab-goals" class="space-y-4 hidden">
             <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
                 <h3 class="text-sm font-bold text-slate-800">🎯 设定新突破目标</h3>
                 <div class="space-y-2">
-                    <input type="text" id="goalNameInput" placeholder="目标名称，例如：坚持规律作息 / 戒色突破..." class="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 select-text">
+                    <input type="text" id="goalNameInput" placeholder="目标名称，例如：坚持规律作息..." class="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 select-text">
                     <div class="flex gap-2 items-center">
                         <span class="text-xs text-slate-500 shrink-0">目标天数：</span>
                         <input type="number" id="goalDaysInput" value="7" min="1" max="365" class="w-20 px-3 py-2 text-xs text-center bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 select-text">
@@ -92,7 +131,7 @@
             <div id="goalsListContainer" class="space-y-3"></div>
         </section>
 
-        <!-- 视图 3：三餐与学习 -->
+        <!-- 视图 4：三餐与学习 -->
         <section id="tab-daily" class="space-y-4 hidden">
             <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100">
                 <div class="flex justify-between items-center mb-2 px-1">
@@ -128,7 +167,7 @@
             </div>
         </section>
 
-        <!-- 视图 4：复盘日记 -->
+        <!-- 视图 5：复盘日记 -->
         <section id="tab-journal" class="space-y-4 hidden">
             <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
                 <div class="grid grid-cols-7 gap-1 bg-slate-100 p-1 rounded-xl mb-4" id="daySelectorGroup"></div>
@@ -149,28 +188,34 @@
             </div>
         </section>
 
-        <!-- 视图 5：月度日历 -->
+        <!-- 视图 6：月度日历 -->
         <section id="tab-month" class="space-y-4 hidden">
             <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
                 <div class="flex justify-between items-center mb-4">
                     <button onclick="changeMonth(-1)" class="px-3 py-1.5 text-xs font-medium bg-slate-100 rounded-xl text-slate-600">◀ 上月</button>
                     <div class="text-center" onclick="jumpToCurrentMonth()">
-                        <h3 class="text-base font-bold text-slate-800" id="calendarMonthTitle">2026年 10月</h3>
+                        <h3 class="text-base font-bold text-slate-800" id="calendarMonthTitle">2026年 11月</h3>
                         <p class="text-[10px] text-slate-400">点击日期查看档案</p>
                     </div>
                     <button onclick="changeMonth(1)" class="px-3 py-1.5 text-xs font-medium bg-slate-100 rounded-xl text-slate-600">下月 ▶</button>
                 </div>
                 <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400 mb-2"><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div><div>日</div></div>
                 <div id="monthCalendarGrid" class="grid grid-cols-7 gap-1.5"></div>
+                <div class="flex justify-center gap-4 mt-4 pt-3 border-t border-slate-100 text-[10px] text-slate-400">
+                    <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-indigo-500"></i>打卡</span>
+                    <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-sky-500"></i>行程</span>
+                    <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-amber-500"></i>三餐学习</span>
+                    <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-emerald-500"></i>复盘</span>
+                </div>
             </div>
             <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3" id="monthDayDetailCard"></div>
         </section>
 
-        <!-- 视图 6：图表 -->
+        <!-- 视图 7：图表 -->
         <section id="tab-stats" class="space-y-4 hidden">
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100"><h3 class="text-sm font-bold text-slate-800 mb-1">📊 打卡趋势</h3><div class="relative h-44"><canvas id="dailyChart"></canvas></div></div>
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100"><h3 class="text-sm font-bold text-slate-800 mb-1">📚 学习时长 (分钟)</h3><div class="relative h-44"><canvas id="studyChart"></canvas></div></div>
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100"><h3 class="text-sm font-bold text-slate-800 mb-1">🔥 累计打卡</h3><div class="relative h-44"><canvas id="streakChart"></canvas></div></div>
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100"><h3 class="text-sm font-bold text-slate-800 mb-1">📊 本周打卡趋势</h3><div class="relative h-44"><canvas id="dailyChart"></canvas></div></div>
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100"><h3 class="text-sm font-bold text-slate-800 mb-1">📚 本周学习时长 (分钟)</h3><div class="relative h-44"><canvas id="studyChart"></canvas></div></div>
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100"><h3 class="text-sm font-bold text-slate-800 mb-1">🔥 累计总打卡</h3><div class="relative h-44"><canvas id="streakChart"></canvas></div></div>
         </section>
     </main>
 
@@ -178,10 +223,10 @@
     <div id="cloudModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
         <div class="bg-white w-full max-w-sm rounded-2xl p-5 space-y-4">
             <div class="flex justify-between items-center"><h3 class="font-bold text-slate-800">☁️ GitHub 云同步配置</h3><button onclick="closeCloudModal()" class="text-slate-400 px-2">✕</button></div>
-            <p class="text-xs text-slate-500">配置后，你的所有打卡和日记将自动加密同步到你的 GitHub 仓库中，绝不丢失。</p>
+            <p class="text-xs text-slate-500">配置后，所有打卡、行程和日记将自动加密同步到你的 GitHub 仓库中。</p>
             <div class="space-y-2">
-                <div><label class="text-[10px] text-slate-400">GitHub 用户名</label><input type="text" id="ghUser" placeholder="例如：ikun487" class="w-full p-2.5 text-xs bg-slate-50 border rounded-xl select-text"></div>
-                <div><label class="text-[10px] text-slate-400">仓库名称</label><input type="text" id="ghRepo" placeholder="例如：ikun" class="w-full p-2.5 text-xs bg-slate-50 border rounded-xl select-text"></div>
+                <div><label class="text-[10px] text-slate-400">GitHub 用户名</label><input type="text" id="ghUser" placeholder="ikun487" class="w-full p-2.5 text-xs bg-slate-50 border rounded-xl select-text"></div>
+                <div><label class="text-[10px] text-slate-400">仓库名称</label><input type="text" id="ghRepo" placeholder="ikun" class="w-full p-2.5 text-xs bg-slate-50 border rounded-xl select-text"></div>
                 <div><label class="text-[10px] text-slate-400">Personal Access Token (密钥)</label><input type="password" id="ghToken" placeholder="github_pat_..." class="w-full p-2.5 text-xs bg-slate-50 border rounded-xl select-text"></div>
             </div>
             <button onclick="saveCloudConfig()" class="w-full py-2.5 bg-indigo-600 text-white text-xs font-medium rounded-xl">保存并从云端拉取数据</button>
@@ -199,14 +244,15 @@
         </div>
     </div>
 
-    <!-- 底部导航栏 -->
+    <!-- 底部 7 栏紧凑导航栏 -->
     <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200/80 flex justify-around py-2 z-30" style="padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));">
-        <button onclick="switchTab('habits')" id="nav-habits" class="flex flex-col items-center w-12 text-indigo-600"><span class="text-base">✅</span><span class="text-[9px] font-medium mt-0.5">打卡</span></button>
-        <button onclick="switchTab('goals')" id="nav-goals" class="flex flex-col items-center w-12 text-slate-400"><span class="text-base">🎯</span><span class="text-[9px] font-medium mt-0.5">目标</span></button>
-        <button onclick="switchTab('daily')" id="nav-daily" class="flex flex-col items-center w-12 text-slate-400"><span class="text-base">🍱</span><span class="text-[9px] font-medium mt-0.5">三餐学习</span></button>
-        <button onclick="switchTab('journal')" id="nav-journal" class="flex flex-col items-center w-12 text-slate-400"><span class="text-base">📖</span><span class="text-[9px] font-medium mt-0.5">复盘</span></button>
-        <button onclick="switchTab('month')" id="nav-month" class="flex flex-col items-center w-12 text-slate-400"><span class="text-base">🗓️</span><span class="text-[9px] font-medium mt-0.5">月度</span></button>
-        <button onclick="switchTab('stats')" id="nav-stats" class="flex flex-col items-center w-12 text-slate-400"><span class="text-base">📊</span><span class="text-[9px] font-medium mt-0.5">图表</span></button>
+        <button onclick="switchTab('habits')" id="nav-habits" class="flex flex-col items-center w-11 text-indigo-600"><span class="text-base">✅</span><span class="text-[9px] font-medium mt-0.5">打卡</span></button>
+        <button onclick="switchTab('schedule')" id="nav-schedule" class="flex flex-col items-center w-11 text-slate-400"><span class="text-base">⏰</span><span class="text-[9px] font-medium mt-0.5">行程</span></button>
+        <button onclick="switchTab('goals')" id="nav-goals" class="flex flex-col items-center w-11 text-slate-400"><span class="text-base">🎯</span><span class="text-[9px] font-medium mt-0.5">目标</span></button>
+        <button onclick="switchTab('daily')" id="nav-daily" class="flex flex-col items-center w-11 text-slate-400"><span class="text-base">🍱</span><span class="text-[9px] font-medium mt-0.5">三餐学习</span></button>
+        <button onclick="switchTab('journal')" id="nav-journal" class="flex flex-col items-center w-11 text-slate-400"><span class="text-base">📖</span><span class="text-[9px] font-medium mt-0.5">复盘</span></button>
+        <button onclick="switchTab('month')" id="nav-month" class="flex flex-col items-center w-11 text-slate-400"><span class="text-base">🗓️</span><span class="text-[9px] font-medium mt-0.5">月度</span></button>
+        <button onclick="switchTab('stats')" id="nav-stats" class="flex flex-col items-center w-11 text-slate-400"><span class="text-base">📊</span><span class="text-[9px] font-medium mt-0.5">图表</span></button>
     </nav>
 
     <script>
@@ -229,6 +275,14 @@
         let recordsByDate = JSON.parse(localStorage.getItem('records_by_date_v2')) || {};
         let goalsList = JSON.parse(localStorage.getItem('goals_list_v1')) || [{ id: 101, name: '规律作息与挑战', targetDays: 7, startDateKey: todayDateKey, status: 'ongoing' }];
 
+        // 顶部日期初始化
+        function updateHeaderRealDate() {
+            const now = new Date();
+            const weekDayName = DAYS[now.getDay() === 0 ? 6 : now.getDay() - 1];
+            document.getElementById('headerDateText').innerText = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 ${weekDayName} · 同步手机时间`;
+        }
+        updateHeaderRealDate();
+
         // GitHub 云同步配置
         let cloudConfig = JSON.parse(localStorage.getItem('gh_cloud_config')) || { user: '', repo: '', token: '' };
         if (cloudConfig.user) document.getElementById('ghUser').value = cloudConfig.user;
@@ -241,13 +295,12 @@
                 btn.className = "text-[11px] bg-emerald-500 active:bg-emerald-700 text-white px-2 py-1.5 rounded-xl border border-emerald-400/40";
                 btn.innerText = "☁️ 已同步";
             } else {
-                btn.className = "text-[11px] bg-indigo-500/80 active:bg-indigo-700 px-2.5 py-1.5 rounded-xl border border-indigo-400/40";
+                btn.className = "text-[11px] bg-indigo-500/80 active:bg-indigo-700 px-2 py-1.5 rounded-xl border border-indigo-400/40";
                 btn.innerText = "☁️ 云同步";
             }
         }
         updateCloudBtnUI();
 
-        // 自动静默云同步核心函数
         let syncTimer = null;
         function triggerCloudSync() {
             if (!cloudConfig.token || !cloudConfig.user || !cloudConfig.repo) return;
@@ -257,19 +310,17 @@
                 const path = 'data_backup.json';
                 const apiUrl = `https://api.github.com/repos/${cloudConfig.user}/${cloudConfig.repo}/contents/${path}`;
                 try {
-                    // 获取当前文件的 SHA (GitHub API 更新文件必须提供)
                     let sha = '';
                     const getRes = await fetch(apiUrl, { headers: { 'Authorization': `token ${cloudConfig.token}` } });
                     if (getRes.ok) { const fileData = await getRes.json(); sha = fileData.sha; }
 
-                    // 写入更新
                     const contentBase64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload, null, 2))));
                     await fetch(apiUrl, {
                         method: 'PUT',
                         headers: { 'Authorization': `token ${cloudConfig.token}`, 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ message: 'Auto sync habit data', content: contentBase64, sha: sha || undefined })
+                        body: JSON.stringify({ message: 'Auto sync habit & schedule data', content: contentBase64, sha: sha || undefined })
                     });
-                    showDailySaveIndicator("✓ 云端已同步");
+                    showDailySaveIndicator();
                 } catch (e) { console.error("Cloud sync failed", e); }
             }, 1000);
         }
@@ -306,9 +357,25 @@
         }
 
         function ensureDateRecord(dateKey) {
-            if (!recordsByDate[dateKey]) recordsByDate[dateKey] = { checks: {}, meals: { breakfast: '', lunch: '', dinner: '', snack: '' }, studies: [], journal: { mood: '', text: '' } };
+            if (!recordsByDate[dateKey]) {
+                recordsByDate[dateKey] = {
+                    checks: {},
+                    schedules: [],
+                    meals: { breakfast: '', lunch: '', dinner: '', snack: '' },
+                    studies: [],
+                    journal: { mood: '', text: '' }
+                };
+            }
+            if (!recordsByDate[dateKey].checks) recordsByDate[dateKey].checks = {};
+            if (!recordsByDate[dateKey].schedules) recordsByDate[dateKey].schedules = [];
+            if (!recordsByDate[dateKey].meals) recordsByDate[dateKey].meals = { breakfast: '', lunch: '', dinner: '', snack: '' };
+            if (!recordsByDate[dateKey].studies) recordsByDate[dateKey].studies = [];
+            if (!recordsByDate[dateKey].journal) recordsByDate[dateKey].journal = { mood: '', text: '' };
             return recordsByDate[dateKey];
         }
+
+        let dailyChartInstance = null, streakChartInstance = null, studyChartInstance = null;
+        let saveTimeout = null, dailySaveTimeout = null;
 
         function saveAndRender(needSync = true) {
             localStorage.setItem('habits_v2_list', JSON.stringify(habits));
@@ -316,6 +383,7 @@
             localStorage.setItem('goals_list_v1', JSON.stringify(goalsList));
             updateWeekNavBar();
             renderMobileHabits();
+            renderScheduleSection();
             renderGoalsList();
             renderDailySection();
             renderJournalSection();
@@ -327,13 +395,15 @@
 
         function switchTab(tab) {
             activeTab = tab;
-            ['habits', 'goals', 'daily', 'journal', 'month', 'stats'].forEach(t => {
+            ['habits', 'schedule', 'goals', 'daily', 'journal', 'month', 'stats'].forEach(t => {
                 document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
-                document.getElementById(`nav-${t}`).className = `flex flex-col items-center w-12 ${t === tab ? 'text-indigo-600' : 'text-slate-400'}`;
+                const nav = document.getElementById(`nav-${t}`);
+                nav.className = `flex flex-col items-center w-11 ${t === tab ? 'text-indigo-600' : 'text-slate-400'}`;
             });
             document.getElementById('weekNavBar').classList.toggle('hidden', tab === 'month' || tab === 'goals');
             if (tab === 'month') renderMonthCalendar();
             if (tab === 'goals') renderGoalsList();
+            if (tab === 'schedule') renderScheduleSection();
             if (tab === 'stats') updateCharts();
         }
 
@@ -342,20 +412,129 @@
             const weekKeys = getWeekDatesByOffset(currentWeekOffset).map(formatDateKey);
             if (!weekKeys.includes(selectedDateKey)) selectedDateKey = currentWeekOffset === 0 ? todayDateKey : weekKeys[0];
             saveAndRender(false);
+            if (activeTab === 'stats') updateCharts();
         }
 
-        function resetToCurrentWeek() { currentWeekOffset = 0; selectedDateKey = todayDateKey; saveAndRender(false); }
+        function resetToCurrentWeek() {
+            currentWeekOffset = 0;
+            selectedDateKey = todayDateKey;
+            saveAndRender(false);
+            if (activeTab === 'stats') updateCharts();
+        }
+
         function updateWeekNavBar() {
             const weekDates = getWeekDatesByOffset(currentWeekOffset);
-            document.getElementById('weekRangeText').innerText = `${currentWeekOffset === 0 ? '本周 · ' : ''}${weekDates[0].getMonth() + 1}月${weekDates[0].getDate()}日 - ${weekDates[6].getMonth() + 1}月${weekDates[6].getDate()}日`;
+            const prefix = currentWeekOffset === 0 ? '本周 · ' : (currentWeekOffset === -1 ? '上周 · ' : (currentWeekOffset === 1 ? '下周 · ' : ''));
+            document.getElementById('weekRangeText').innerText = `${prefix}${weekDates[0].getMonth() + 1}月${weekDates[0].getDate()}日 - ${weekDates[6].getMonth() + 1}月${weekDates[6].getDate()}日`;
             document.getElementById('backToTodayBadge').classList.toggle('hidden', currentWeekOffset === 0);
         }
 
-        // 各种业务逻辑函数
+        // --- 【⏰ 每日行程表逻辑】 ---
+        function quickFillSchedule(timeStr, taskStr) {
+            document.getElementById('scheduleTimeInput').value = timeStr;
+            document.getElementById('scheduleTaskInput').value = taskStr;
+            document.getElementById('scheduleTaskInput').focus();
+        }
+
+        function addScheduleItem() {
+            const timeVal = document.getElementById('scheduleTimeInput').value || '09:00';
+            const taskInput = document.getElementById('scheduleTaskInput');
+            const taskVal = taskInput.value.trim();
+            if (!taskVal) return;
+
+            const rec = ensureDateRecord(selectedDateKey);
+            // status: 'pending' | 'done' | 'missed'
+            rec.schedules.push({ id: Date.now(), time: timeVal, task: taskVal, status: 'pending' });
+            // 按时间升序排列
+            rec.schedules.sort((a, b) => a.time.localeCompare(b.time));
+            taskInput.value = '';
+            saveAndRender();
+        }
+
+        function setScheduleStatus(id, targetStatus) {
+            const rec = ensureDateRecord(selectedDateKey);
+            const item = rec.schedules.find(s => s.id === id);
+            if (!item) return;
+            // 如果重复点击当前已激活的状态按钮，则恢复为待定状态
+            item.status = (item.status === targetStatus) ? 'pending' : targetStatus;
+            saveAndRender();
+        }
+
+        function deleteScheduleItem(id) {
+            const rec = ensureDateRecord(selectedDateKey);
+            rec.schedules = rec.schedules.filter(s => s.id !== id);
+            saveAndRender();
+        }
+
+        function renderScheduleSection() {
+            const weekDates = getWeekDatesByOffset(currentWeekOffset);
+            const rec = ensureDateRecord(selectedDateKey);
+            const selDateObj = parseDateKey(selectedDateKey);
+            const weekIdx = selDateObj.getDay() === 0 ? 6 : selDateObj.getDay() - 1;
+
+            document.getElementById('scheduleDayBadge').innerText = `${selDateObj.getMonth() + 1}月${selDateObj.getDate()}日 ${DAYS[weekIdx]} ${selectedDateKey === todayDateKey ? '(今天)' : ''}`;
+
+            const doneCount = rec.schedules.filter(s => s.status === 'done').length;
+            document.getElementById('scheduleSummaryBadge').innerText = `完成 ${doneCount} / ${rec.schedules.length}`;
+
+            document.getElementById('scheduleDaySelector').innerHTML = weekDates.map((dObj, idx) => {
+                const k = formatDateKey(dObj);
+                const isSelected = k === selectedDateKey;
+                const hasItems = (recordsByDate[k]?.schedules?.length || 0) > 0;
+                return `
+                    <button onclick="selectDateKey('${k}')" class="relative py-1.5 flex flex-col items-center rounded-lg font-medium ${isSelected ? 'bg-white text-indigo-600 shadow-sm font-bold' : 'text-slate-500'}">
+                        <span class="text-[10px]">${SHORT_DAYS[idx]}</span>
+                        <span class="text-xs">${dObj.getDate()}</span>
+                        ${hasItems ? '<span class="absolute top-1 right-1 w-1.5 h-1.5 bg-sky-500 rounded-full"></span>' : ''}
+                    </button>
+                `;
+            }).join('');
+
+            const container = document.getElementById('scheduleListContainer');
+            if (rec.schedules.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-6 bg-slate-50/70 rounded-xl border border-dashed border-slate-200">当天还没有安排行程，在上方添加一条规划吧！</p>`;
+                return;
+            }
+
+            container.innerHTML = rec.schedules.map(item => {
+                const isDone = item.status === 'done';
+                const isMissed = item.status === 'missed';
+
+                let cardStyle = 'bg-slate-50 border-slate-100';
+                let textStyle = 'text-slate-700 font-medium';
+                let timeBadgeStyle = 'bg-indigo-100 text-indigo-700';
+
+                if (isDone) {
+                    cardStyle = 'bg-emerald-50/70 border-emerald-200';
+                    textStyle = 'text-emerald-800 line-through opacity-75';
+                    timeBadgeStyle = 'bg-emerald-200/80 text-emerald-800';
+                } else if (isMissed) {
+                    cardStyle = 'bg-rose-50/70 border-rose-200';
+                    textStyle = 'text-rose-800';
+                    timeBadgeStyle = 'bg-rose-200/80 text-rose-800';
+                }
+
+                return `
+                    <div class="flex items-center justify-between p-3 rounded-xl border transition ${cardStyle}">
+                        <div class="flex items-center gap-2.5 pr-2 overflow-hidden">
+                            <span class="text-[11px] font-bold px-2 py-1 rounded-lg shrink-0 font-mono ${timeBadgeStyle}">${item.time}</span>
+                            <span class="text-xs truncate ${textStyle}">${item.task}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="setScheduleStatus(${item.id}, 'done')" title="完成" class="check-btn w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold border ${isDone ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white text-slate-400 border-slate-200'}">✓</button>
+                            <button onclick="setScheduleStatus(${item.id}, 'missed')" title="未完成" class="check-btn w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold border ${isMissed ? 'bg-rose-500 text-white border-rose-500 shadow-sm' : 'bg-white text-slate-400 border-slate-200'}">❌</button>
+                            <button onclick="deleteScheduleItem(${item.id})" class="text-slate-300 active:text-slate-600 pl-1 text-xs">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- 目标突破逻辑 ---
         function addNewGoal() {
             const name = document.getElementById('goalNameInput').value.trim();
             const days = parseInt(document.getElementById('goalDaysInput').value, 10);
-            if (!name || isNaN(days)) return alert('请输入完整信息');
+            if (!name || isNaN(days) || days < 1) return alert('请输入有效的目标名称和天数！');
             goalsList.unshift({ id: Date.now(), name, targetDays: days, startDateKey: todayDateKey, status: 'ongoing' });
             document.getElementById('goalNameInput').value = '';
             saveAndRender();
@@ -363,133 +542,249 @@
         function renderGoalsList() {
             const container = document.getElementById('goalsListContainer');
             const todayObj = parseDateKey(todayDateKey);
-            if (!goalsList.length) return container.innerHTML = `<p class="text-xs text-slate-400 text-center py-8 bg-white rounded-2xl">暂无目标</p>`;
+            if (!goalsList.length) return container.innerHTML = `<p class="text-xs text-slate-400 text-center py-8 bg-white rounded-2xl border border-slate-100">还没有设定突破目标，在上方开启第一个挑战吧！</p>`;
             container.innerHTML = goalsList.map(g => {
                 const startObj = parseDateKey(g.startDateKey);
                 const curDay = Math.max(1, Math.floor((todayObj - startObj) / 86400000) + 1);
                 const endObj = new Date(startObj); endObj.setDate(startObj.getDate() + g.targetDays - 1);
+                const endDateKey = formatDateKey(endObj);
                 const reached = todayObj >= endObj;
                 const percent = Math.min(100, Math.round((curDay / g.targetDays) * 100));
+
+                let badge = '', action = '';
+                if (g.status === 'completed') {
+                    badge = `<span class="text-xs bg-emerald-50 text-emerald-600 px-2.5 py-0.5 rounded-full font-bold">🎉 已圆满达成</span>`;
+                    action = `<button onclick="restartGoal(${g.id})" class="w-full py-2 bg-slate-100 text-slate-700 text-xs font-medium rounded-xl">重新开启新一轮</button>`;
+                } else if (g.status === 'failed') {
+                    badge = `<span class="text-xs bg-red-50 text-red-500 px-2.5 py-0.5 rounded-full font-bold">❌ 已放弃/重置</span>`;
+                    action = `<button onclick="restartGoal(${g.id})" class="w-full py-2 bg-indigo-600 text-white text-xs font-medium rounded-xl">重新计日再战</button>`;
+                } else if (reached) {
+                    badge = `<span class="text-xs bg-amber-50 text-amber-600 px-2.5 py-0.5 rounded-full font-bold">⭐ 目标达成日</span>`;
+                    action = `<div class="grid grid-cols-2 gap-2"><button onclick="completeGoal(${g.id})" class="py-2 bg-emerald-600 text-white text-xs font-bold rounded-xl">🎉 圆满完成</button><button onclick="failGoal(${g.id})" class="py-2 bg-slate-200 text-slate-700 text-xs font-bold rounded-xl">未达成/重置</button></div>`;
+                } else {
+                    badge = `<span class="text-xs bg-indigo-50 text-indigo-600 px-2.5 py-0.5 rounded-full font-semibold">第 ${curDay} / ${g.targetDays} 天</span>`;
+                    action = `<div class="flex justify-between items-center text-xs text-slate-400"><span>${g.startDateKey} ➔ ${endDateKey}</span><button onclick="failGoal(${g.id})" class="text-red-500 font-medium">中途放弃/重置</button></div>`;
+                }
+
                 return `
                     <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
-                        <div class="flex justify-between items-center"><span class="font-bold text-sm">${g.name}</span><span class="text-xs bg-indigo-50 text-indigo-600 px-2.5 py-0.5 rounded-full font-semibold">${g.status === 'ongoing' ? `第 ${curDay}/${g.targetDays} 天` : g.status}</span></div>
-                        ${g.status === 'ongoing' && !reached ? `<div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-indigo-600" style="width: ${percent}%"></div></div>` : ''}
-                        ${reached && g.status === 'ongoing' ? `<div class="grid grid-cols-2 gap-2"><button onclick="completeGoal(${g.id})" class="py-1.5 bg-emerald-600 text-white text-xs rounded-xl">达成</button><button onclick="failGoal(${g.id})" class="py-1.5 bg-slate-200 text-xs rounded-xl">重置</button></div>` : `<button onclick="failGoal(${g.id})" class="text-xs text-red-500">重置挑战</button>`}
+                        <div class="flex justify-between items-center"><span class="font-bold text-sm text-slate-800">${g.name}</span>${badge}</div>
+                        ${g.status === 'ongoing' ? `<div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-indigo-600 rounded-full" style="width: ${percent}%"></div></div>` : ''}
+                        ${action}
                     </div>
                 `;
             }).join('');
         }
         function completeGoal(id) { const g = goalsList.find(i => i.id === id); if(g) { g.status = 'completed'; saveAndRender(); } }
-        function failGoal(id) { const g = goalsList.find(i => i.id === id); if(g) { g.status = 'failed'; saveAndRender(); } }
+        function failGoal(id) { if (!confirm('确定要放弃或重置这个目标吗？')) return; const g = goalsList.find(i => i.id === id); if(g) { g.status = 'failed'; saveAndRender(); } }
+        function restartGoal(id) { const g = goalsList.find(i => i.id === id); if(g) { g.startDateKey = todayDateKey; g.status = 'ongoing'; saveAndRender(); } }
 
-        function toggleCheckByDate(habitId, dateKey) {
-            const rec = ensureDateRecord(dateKey);
-            rec.checks[habitId] = !rec.checks[habitId];
-            saveAndRender();
+        // --- 习惯打卡逻辑 ---
+        function calculateRealStreak(habitId) {
+            let streak = 0, d = new Date();
+            if (!(recordsByDate[formatDateKey(d)]?.checks?.[habitId])) d.setDate(d.getDate() - 1);
+            for (let i = 0; i < 365; i++) {
+                if (recordsByDate[formatDateKey(d)]?.checks?.[habitId]) { streak++; d.setDate(d.getDate() - 1); } else break;
+            }
+            return streak;
         }
-        function addHabit() {
-            const name = document.getElementById('habitInput').value.trim();
-            if(!name) return;
-            habits.push({ id: Date.now(), name });
-            document.getElementById('habitInput').value = '';
-            saveAndRender();
-        }
-        function deleteHabit(id) { habits = habits.filter(h => h.id !== id); saveAndRender(); }
+        function calculateTotalHabitChecks(habitId) { return Object.values(recordsByDate).filter(r => r.checks && r.checks[habitId]).length; }
+        function toggleCheckByDate(habitId, dateKey) { const rec = ensureDateRecord(dateKey); rec.checks[habitId] = !rec.checks[habitId]; saveAndRender(); }
+        function addHabit() { const name = document.getElementById('habitInput').value.trim(); if(!name) return; habits.push({ id: Date.now(), name }); document.getElementById('habitInput').value = ''; saveAndRender(); }
+        function deleteHabit(id) { if (!confirm('删除这个习惯？')) return; habits = habits.filter(h => h.id !== id); saveAndRender(); }
 
         function renderMobileHabits() {
             const container = document.getElementById('habitMobileList');
             const weekDates = getWeekDatesByOffset(currentWeekOffset);
             container.innerHTML = habits.map(h => {
+                const streak = calculateRealStreak(h.id);
                 const daysHtml = weekDates.map((dObj, idx) => {
                     const k = formatDateKey(dObj);
+                    const isToday = k === todayDateKey;
                     const checked = !!(recordsByDate[k]?.checks?.[h.id]);
-                    return `<button onclick="toggleCheckByDate(${h.id}, '${k}')" class="check-btn flex flex-col items-center py-1.5 rounded-xl border ${checked ? 'bg-indigo-600 text-white' : 'bg-slate-50'}"><span class="text-[9px]">${SHORT_DAYS[idx]}</span><span class="text-[11px] font-bold">${dObj.getDate()}</span><span>${checked ? '✓' : '·'}</span></button>`;
+                    const btnStyle = checked ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : (isToday ? 'bg-indigo-50 border-indigo-400 text-indigo-600 font-bold' : 'bg-slate-50 border-slate-200 text-slate-500');
+                    return `<button onclick="toggleCheckByDate(${h.id}, '${k}')" class="check-btn flex flex-col items-center py-1.5 rounded-xl border ${btnStyle}"><span class="text-[9px] opacity-75">${SHORT_DAYS[idx]}</span><span class="text-[11px] font-bold my-0.5">${dObj.getDate()}</span><span class="text-[10px] leading-none">${checked ? '✓' : '·'}</span></button>`;
                 }).join('');
-                return `<div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-2"><div class="flex justify-between"><span class="font-bold text-sm">${h.name}</span><button onclick="deleteHabit(${h.id})" class="text-slate-300">✕</button></div><div class="grid grid-cols-7 gap-1.5">${daysHtml}</div></div>`;
+                return `<div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100"><div class="flex justify-between items-center mb-3"><span class="font-bold text-sm text-slate-800">${h.name}</span><div class="flex items-center gap-2"><span class="text-xs px-2 py-0.5 rounded-full font-semibold ${streak > 0 ? 'bg-amber-50 text-amber-600' : 'bg-slate-100 text-slate-400'}">🔥 连击 ${streak}天</span><button onclick="deleteHabit(${h.id})" class="text-slate-300 px-1">✕</button></div></div><div class="grid grid-cols-7 gap-1.5">${daysHtml}</div></div>`;
             }).join('');
         }
 
-        function selectDateKey(key) { selectedDateKey = key; renderDailySection(); renderJournalSection(); if(activeTab === 'month') renderMonthCalendar(); }
+        // --- 三餐、学习与日记 ---
+        function selectDateKey(key) {
+            selectedDateKey = key;
+            renderScheduleSection();
+            renderDailySection();
+            renderJournalSection();
+            if(activeTab === 'month') renderMonthCalendar();
+        }
+        function hasDailyData(key) { const d = recordsByDate[key]; return !!(d && (Object.values(d.meals || {}).some(v => v && v.trim()) || (d.studies || []).length > 0)); }
+        function hasJournalData(key) { const d = recordsByDate[key]; return !!(d && d.journal && (d.journal.text.trim() || d.journal.mood)); }
+        function hasCheckData(key) { const d = recordsByDate[key]; return !!(d && d.checks && Object.values(d.checks).some(Boolean)); }
+        function hasScheduleData(key) { const d = recordsByDate[key]; return !!(d && d.schedules && d.schedules.length > 0); }
+
         function renderDailySection() {
             const weekDates = getWeekDatesByOffset(currentWeekOffset);
             const rec = ensureDateRecord(selectedDateKey);
-            document.getElementById('dailySectionDayBadge').innerText = `${parseDateKey(selectedDateKey).getMonth()+1}月${parseDateKey(selectedDateKey).getDate()}日`;
-            document.getElementById('dailyDaySelector').innerHTML = weekDates.map((dObj, idx) => `<button onclick="selectDateKey('${formatDateKey(dObj)}')" class="py-1.5 flex flex-col items-center rounded-lg ${formatDateKey(dObj) === selectedDateKey ? 'bg-white text-indigo-600 font-bold shadow-sm' : 'text-slate-500'}"><span class="text-[10px]">${SHORT_DAYS[idx]}</span><span class="text-xs">${dObj.getDate()}</span></button>`).join('');
+            const selDateObj = parseDateKey(selectedDateKey);
+            const weekIdx = selDateObj.getDay() === 0 ? 6 : selDateObj.getDay() - 1;
+            document.getElementById('dailySectionDayBadge').innerText = `${selDateObj.getMonth()+1}月${selDateObj.getDate()}日 ${DAYS[weekIdx]}`;
+            document.getElementById('dailyDaySelector').innerHTML = weekDates.map((dObj, idx) => `<button onclick="selectDateKey('${formatDateKey(dObj)}')" class="relative py-1.5 flex flex-col items-center rounded-lg ${formatDateKey(dObj) === selectedDateKey ? 'bg-white text-indigo-600 font-bold shadow-sm' : 'text-slate-500'}"><span class="text-[10px]">${SHORT_DAYS[idx]}</span><span class="text-xs">${dObj.getDate()}</span>${hasDailyData(formatDateKey(dObj)) ? '<span class="absolute top-1 right-1 w-1.5 h-1.5 bg-amber-500 rounded-full"></span>' : ''}</button>`).join('');
             document.getElementById('meal-breakfast').value = rec.meals.breakfast || '';
             document.getElementById('meal-lunch').value = rec.meals.lunch || '';
             document.getElementById('meal-dinner').value = rec.meals.dinner || '';
             document.getElementById('meal-snack').value = rec.meals.snack || '';
-            document.getElementById('dayStudyTotalBadge').innerText = `累计 ${rec.studies.reduce((s, i) => s + Number(i.duration), 0)} 分钟`;
-            document.getElementById('studyListContainer').innerHTML = rec.studies.map(s => `<div class="flex justify-between bg-slate-50 px-3 py-2 rounded-xl text-xs"><span>${s.topic}</span><span class="text-indigo-600 font-bold">${s.duration}m</span></div>`).join('') || '<p class="text-xs text-slate-400 text-center py-2">暂无学习记录</p>';
+            document.getElementById('dayStudyTotalBadge').innerText = `当日累计 ${rec.studies.reduce((s, i) => s + Number(i.duration), 0)} 分钟`;
+            document.getElementById('studyListContainer').innerHTML = rec.studies.map(s => `<div class="flex justify-between items-center bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-100"><span class="text-xs font-medium text-slate-700">· ${s.topic}</span><div class="flex items-center gap-2"><span class="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-lg">${s.duration} min</span><button onclick="deleteStudyItem(${s.id})" class="text-slate-300 px-1">✕</button></div></div>`).join('') || '<p class="text-xs text-slate-400 text-center py-3">暂无学习记录</p>';
         }
-        function handleMealInput(type, val) { ensureDateRecord(selectedDateKey).meals[type] = val; saveAndRender(); }
-        function quickFillStudy(t) { document.getElementById('studyTopicInput').value = t + '：'; }
-        function addStudyItem() {
-            const topic = document.getElementById('studyTopicInput').value.trim();
-            const duration = parseInt(document.getElementById('studyTimeInput').value) || 30;
-            if(!topic) return;
-            ensureDateRecord(selectedDateKey).studies.push({ id: Date.now(), topic, duration });
-            document.getElementById('studyTopicInput').value = '';
-            saveAndRender();
-        }
+        function handleMealInput(type, val) { ensureDateRecord(selectedDateKey).meals[type] = val; localStorage.setItem('records_by_date_v2', JSON.stringify(recordsByDate)); triggerCloudSync(); }
+        function quickFillStudy(t) { const el = document.getElementById('studyTopicInput'); el.value = t + '：'; el.focus(); }
+        function addStudyItem() { const topic = document.getElementById('studyTopicInput').value.trim(); const duration = parseInt(document.getElementById('studyTimeInput').value) || 30; if(!topic) return; ensureDateRecord(selectedDateKey).studies.push({ id: Date.now(), topic, duration }); document.getElementById('studyTopicInput').value = ''; saveAndRender(); }
+        function deleteStudyItem(id) { const rec = ensureDateRecord(selectedDateKey); rec.studies = rec.studies.filter(s => s.id !== id); saveAndRender(); }
+        function showDailySaveIndicator() { const s = document.getElementById('dailySaveStatus'); s.classList.remove('opacity-0'); clearTimeout(dailySaveTimeout); dailySaveTimeout = setTimeout(() => s.classList.add('opacity-0'), 1500); }
 
         function renderJournalSection() {
+            const weekDates = getWeekDatesByOffset(currentWeekOffset);
             const rec = ensureDateRecord(selectedDateKey);
-            document.getElementById('moodSelector').innerHTML = MOODS.map(m => `<button onclick="selectMood('${m.emoji}')" class="py-1 rounded-xl border text-xs flex flex-col items-center ${rec.journal.mood === m.emoji ? 'bg-indigo-50 border-indigo-400 font-bold' : ''}"><span>${m.emoji}</span></button>`).join('');
+            const selDateObj = parseDateKey(selectedDateKey);
+            const weekIdx = selDateObj.getDay() === 0 ? 6 : selDateObj.getDay() - 1;
+            document.getElementById('currentJournalDayBadge').innerText = `${selDateObj.getMonth()+1}月${selDateObj.getDate()}日 ${DAYS[weekIdx]}`;
+            document.getElementById('daySelectorGroup').innerHTML = weekDates.map((dObj, idx) => `<button onclick="selectDateKey('${formatDateKey(dObj)}')" class="relative py-1.5 flex flex-col items-center rounded-lg ${formatDateKey(dObj) === selectedDateKey ? 'bg-white text-indigo-600 font-bold shadow-sm' : 'text-slate-500'}"><span class="text-[10px]">${SHORT_DAYS[idx]}</span><span class="text-xs">${dObj.getDate()}</span>${hasJournalData(formatDateKey(dObj)) ? '<span class="absolute top-1 right-1 w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>' : ''}</button>`).join('');
+            document.getElementById('moodSelector').innerHTML = MOODS.map(m => `<button onclick="selectMood('${m.emoji}')" class="py-1.5 rounded-xl border text-xs flex flex-col items-center ${rec.journal.mood === m.emoji ? 'bg-indigo-50 border-indigo-400 font-bold' : 'border-slate-200'}"><span>${m.emoji}</span><span class="text-[10px] mt-0.5">${m.label}</span></button>`).join('');
             document.getElementById('journalInput').value = rec.journal.text || '';
             document.getElementById('charCount').innerText = `${(rec.journal.text || '').length} 字`;
         }
-        function selectMood(e) { ensureDateRecord(selectedDateKey).journal.mood = e; saveAndRender(); }
+        function selectMood(e) { const rec = ensureDateRecord(selectedDateKey); rec.journal.mood = rec.journal.mood === e ? '' : e; saveAndRender(); }
         function insertTemplate(t) { document.getElementById('journalInput').value += t; handleJournalInput(); }
-        function handleJournalInput() { ensureDateRecord(selectedDateKey).journal.text = document.getElementById('journalInput').value; saveAndRender(); }
+        function handleJournalInput() { ensureDateRecord(selectedDateKey).journal.text = document.getElementById('journalInput').value; document.getElementById('charCount').innerText = `${document.getElementById('journalInput').value.length} 字`; localStorage.setItem('records_by_date_v2', JSON.stringify(recordsByDate)); triggerCloudSync(); renderTimeline(); }
         function renderTimeline() {
             const weekDates = getWeekDatesByOffset(currentWeekOffset);
             document.getElementById('journalTimeline').innerHTML = weekDates.map(d => {
                 const k = formatDateKey(d); const j = recordsByDate[k]?.journal;
-                if(!j || !j.text) return '';
-                return `<div onclick="selectDateKey('${k}')" class="p-3 rounded-xl bg-slate-50 text-xs space-y-1"><div class="font-bold">${d.getMonth()+1}月${d.getDate()}日 ${j.mood || ''}</div><p class="text-slate-600 line-clamp-2">${j.text}</p></div>`;
+                if(!j || (!j.text.trim() && !j.mood)) return '';
+                return `<div onclick="selectDateKey('${k}')" class="p-3 rounded-xl bg-slate-50 text-xs space-y-1"><div class="font-bold">${d.getMonth()+1}月${d.getDate()}日 ${j.mood || ''}</div><p class="text-slate-600 line-clamp-2">${j.text || '（仅记录状态）'}</p></div>`;
             }).join('') || '<p class="text-xs text-slate-400 text-center py-2">本周暂无复盘</p>';
         }
 
+        // --- 月度全景日历 ---
         function changeMonth(d) { calendarMonth += d; if(calendarMonth < 0){calendarMonth=11;calendarYear--;} if(calendarMonth>11){calendarMonth=0;calendarYear++;} renderMonthCalendar(); }
-        function jumpToCurrentMonth() { calendarYear = todayRealDate.getFullYear(); calendarMonth = todayRealDate.getMonth(); renderMonthCalendar(); }
+        function jumpToCurrentMonth() { calendarYear = todayRealDate.getFullYear(); calendarMonth = todayRealDate.getMonth(); selectedDateKey = todayDateKey; renderMonthCalendar(); }
         function renderMonthCalendar() {
             document.getElementById('calendarMonthTitle').innerText = `${calendarYear}年 ${calendarMonth + 1}月`;
             const grid = document.getElementById('monthCalendarGrid');
             const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
             let html = '';
-            for(let i=0; i< (new Date(calendarYear, calendarMonth, 1).getDay() || 7) - 1; i++) html += `<div></div>`;
+            for(let i=0; i< (new Date(calendarYear, calendarMonth, 1).getDay() || 7) - 1; i++) html += `<div class="h-12 rounded-xl bg-slate-50/40"></div>`;
             for(let d=1; d<=daysInMonth; d++) {
                 const k = formatDateKey(new Date(calendarYear, calendarMonth, d));
-                html += `<button onclick="selectDateKey('${k}')" class="h-10 rounded-xl flex flex-col items-center justify-center text-xs ${k === selectedDateKey ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-50'}">${d}</button>`;
+                const isSel = k === selectedDateKey;
+                const isToday = k === todayDateKey;
+                const box = isSel ? 'bg-indigo-600 text-white font-bold shadow-sm' : (isToday ? 'bg-indigo-50 text-indigo-600 border border-indigo-300 font-bold' : 'bg-slate-50 text-slate-700');
+                html += `
+                    <button onclick="selectDateKey('${k}')" class="h-12 rounded-xl flex flex-col items-center justify-center relative ${box}">
+                        <span class="text-xs">${d}</span>
+                        <div class="flex gap-0.5 mt-1 h-1.5 items-center">
+                            ${hasCheckData(k) ? `<span class="w-1.5 h-1.5 rounded-full ${isSel ? 'bg-white' : 'bg-indigo-500'}"></span>` : ''}
+                            ${hasScheduleData(k) ? `<span class="w-1.5 h-1.5 rounded-full ${isSel ? 'bg-sky-200' : 'bg-sky-500'}"></span>` : ''}
+                            ${hasDailyData(k) ? `<span class="w-1.5 h-1.5 rounded-full ${isSel ? 'bg-amber-200' : 'bg-amber-500'}"></span>` : ''}
+                            ${hasJournalData(k) ? `<span class="w-1.5 h-1.5 rounded-full ${isSel ? 'bg-emerald-200' : 'bg-emerald-500'}"></span>` : ''}
+                        </div>
+                    </button>
+                `;
             }
             grid.innerHTML = html;
+            renderMonthDayDetail();
+        }
+
+        function renderMonthDayDetail() {
+            const card = document.getElementById('monthDayDetailCard');
+            const selDateObj = parseDateKey(selectedDateKey);
+            const weekIdx = selDateObj.getDay() === 0 ? 6 : selDateObj.getDay() - 1;
+            const rec = ensureDateRecord(selectedDateKey);
+
+            const doneHabits = habits.filter(h => rec.checks?.[h.id]);
+            const schedules = rec.schedules || [];
+            const totalMins = (rec.studies || []).reduce((s, i) => s + Number(i.duration), 0);
+
+            const schedHtml = schedules.length > 0
+                ? schedules.map(s => {
+                    const icon = s.status === 'done' ? '✅' : (s.status === 'missed' ? '❌' : '⏳');
+                    return `<div class="text-xs flex justify-between bg-slate-50 px-2.5 py-1.5 rounded-lg"><span>${icon} <b>${s.time}</b> ${s.task}</span></div>`;
+                }).join('')
+                : `<p class="text-xs text-slate-400">当天无行程安排</p>`;
+
+            card.innerHTML = `
+                <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+                    <span class="text-sm font-bold text-slate-800">${selDateObj.getFullYear()}年${selDateObj.getMonth()+1}月${selDateObj.getDate()}日 ${DAYS[weekIdx]} ${rec.journal?.mood || ''}</span>
+                    <button onclick="switchTab('schedule')" class="text-xs text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg font-medium">去查看/编辑</button>
+                </div>
+                <div>
+                    <p class="text-[11px] font-bold text-slate-400 mb-1.5">⏰ 当日行程 (${schedules.filter(s=>s.status==='done').length}/${schedules.length})</p>
+                    <div class="space-y-1">${schedHtml}</div>
+                </div>
+                <div>
+                    <p class="text-[11px] font-bold text-slate-400 mb-1.5">✅ 完成习惯 (${doneHabits.length}/${habits.length})</p>
+                    <div class="flex flex-wrap gap-1.5">${doneHabits.map(h => `<span class="text-[11px] bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded-lg">✓ ${h.name}</span>`).join('') || '<span class="text-xs text-slate-400">未打卡</span>'}</div>
+                </div>
+                <div>
+                    <p class="text-[11px] font-bold text-slate-400 mb-1.5">📚 学习累计：${totalMins} 分钟 | 📖 复盘随笔</p>
+                    <p class="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-xl">${rec.journal?.text || '无复盘内容'}</p>
+                </div>
+            `;
         }
 
         function updateMetrics() {
-            document.getElementById('todayProgress').innerText = `${habits.filter(h => recordsByDate[todayDateKey]?.checks?.[h.id]).length}/${habits.length}`;
+            const todayRec = ensureDateRecord(todayDateKey);
+            document.getElementById('todayProgress').innerText = `${habits.filter(h => todayRec.checks?.[h.id]).length}/${habits.length}`;
+            const scheds = todayRec.schedules || [];
+            document.getElementById('todayScheduleProgress').innerText = `${scheds.filter(s => s.status === 'done').length}/${scheds.length}`;
             document.getElementById('activeGoalCount').innerText = goalsList.filter(g => g.status === 'ongoing').length;
-            let mStudy = 0, mJourn = 0;
+
+            let mStudy = 0;
             const prefix = `${todayRealDate.getFullYear()}-${String(todayRealDate.getMonth()+1).padStart(2,'0')}-`;
             Object.entries(recordsByDate).forEach(([k, v]) => {
-                if(k.startsWith(prefix)) {
-                    mStudy += v.studies?.reduce((s, i) => s + Number(i.duration), 0) || 0;
-                    if(v.journal?.text?.trim()) mJourn++;
-                }
+                if(k.startsWith(prefix)) mStudy += v.studies?.reduce((s, i) => s + Number(i.duration), 0) || 0;
             });
             document.getElementById('monthStudyHours').innerText = (mStudy / 60).toFixed(1).replace(/\.0$/, '');
-            document.getElementById('monthJournalCount').innerText = mJourn;
         }
 
-        function updateCharts() {}
+        function updateCharts() {
+            const weekDates = getWeekDatesByOffset(currentWeekOffset);
+            const labels = weekDates.map((d, i) => `${SHORT_DAYS[i]}(${d.getDate()})`);
+            const dailyCounts = weekDates.map(d => habits.reduce((s, h) => s + (recordsByDate[formatDateKey(d)]?.checks?.[h.id] ? 1 : 0), 0));
+            if (dailyChartInstance) dailyChartInstance.destroy();
+            dailyChartInstance = new Chart(document.getElementById('dailyChart'), { type: 'bar', data: { labels, datasets: [{ data: dailyCounts, backgroundColor: '#4f46e5', borderRadius: 6 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } } });
+
+            const studyMins = weekDates.map(d => (recordsByDate[formatDateKey(d)]?.studies || []).reduce((sum, s) => sum + Number(s.duration), 0));
+            if (studyChartInstance) studyChartInstance.destroy();
+            studyChartInstance = new Chart(document.getElementById('studyChart'), { type: 'bar', data: { labels, datasets: [{ data: studyMins, backgroundColor: '#10b981', borderRadius: 6 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } } });
+
+            if (streakChartInstance) streakChartInstance.destroy();
+            streakChartInstance = new Chart(document.getElementById('streakChart'), { type: 'bar', data: { labels: habits.map(h => h.name.slice(0, 6)), datasets: [{ data: habits.map(h => calculateTotalHabitChecks(h.id)), backgroundColor: '#f59e0b', borderRadius: 6 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } } } });
+        }
+
         function openBackupModal() { document.getElementById('backupModal').classList.replace('hidden', 'flex'); }
         function closeBackupModal() { document.getElementById('backupModal').classList.replace('flex', 'hidden'); }
         function exportBackupFile() {
             const blob = new Blob([JSON.stringify({ habits, recordsByDate, goalsList }, null, 2)], { type: 'application/json' });
-            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `backup.json`; a.click();
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `habit-backup-${todayDateKey}.json`; a.click();
+        }
+        function importBackupFile(event) {
+            const file = event.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.habits) habits = data.habits;
+                    if (data.recordsByDate) recordsByDate = data.recordsByDate;
+                    if (data.goalsList) goalsList = data.goalsList;
+                    saveAndRender(); closeBackupModal(); alert('恢复成功！');
+                } catch (err) { alert('文件格式错误'); }
+            };
+            reader.readAsText(file);
         }
 
         document.getElementById('journalInput').addEventListener('input', handleJournalInput);
+        document.getElementById('scheduleTaskInput').addEventListener('keypress', function(e) { if (e.key === 'Enter') addScheduleItem(); });
         saveAndRender(false);
     </script>
 </body>
