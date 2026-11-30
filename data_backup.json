@@ -379,6 +379,38 @@
         "mood": "",
         "text": ""
       }
+    },
+    "2026-11-30": {
+      "checks": {},
+      "schedules": [],
+      "meals": {
+        "breakfast": "",
+        "lunch": "",
+        "dinner": "",
+        "snack": ""
+      },
+      "studies": [],
+      "journal": {
+        "mood": "",
+        "text": ""
+      }
+    },
+    "2026-12-01": {
+      "checks": {
+        "1795328621919": true
+      },
+      "schedules": [],
+      "meals": {
+        "breakfast": "",
+        "lunch": "",
+        "dinner": "",
+        "snack": ""
+      },
+      "studies": [],
+      "journal": {
+        "mood": "",
+        "text": ""
+      }
     }
   },
   "goalsList": [
