@@ -381,7 +381,10 @@
       }
     },
     "2026-11-30": {
-      "checks": {},
+      "checks": {
+        "1795328621919": true,
+        "1795328635939": false
+      },
       "schedules": [],
       "meals": {
         "breakfast": "",
