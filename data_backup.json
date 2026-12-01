@@ -420,6 +420,21 @@
         "mood": "",
         "text": "有勇气去捍卫自己的利益！"
       }
+    },
+    "2026-12-02": {
+      "checks": {},
+      "schedules": [],
+      "meals": {
+        "breakfast": "",
+        "lunch": "",
+        "dinner": "",
+        "snack": ""
+      },
+      "studies": [],
+      "journal": {
+        "mood": "",
+        "text": "我将于［时间］在［地点］做［行为］。"
+      }
     }
   },
   "goalsList": [
