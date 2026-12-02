@@ -448,6 +448,28 @@
         "mood": "",
         "text": "我将于［时间］在［地点］做［行为］。\n"
       }
+    },
+    "2026-12-04": {
+      "checks": {},
+      "schedules": [
+        {
+          "id": 1796178710256,
+          "time": "16:30",
+          "task": "17教301讲座",
+          "status": "pending"
+        }
+      ],
+      "meals": {
+        "breakfast": "",
+        "lunch": "",
+        "dinner": "",
+        "snack": ""
+      },
+      "studies": [],
+      "journal": {
+        "mood": "",
+        "text": ""
+      }
     }
   },
   "goalsList": [
