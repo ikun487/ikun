@@ -423,7 +423,14 @@
     },
     "2026-12-02": {
       "checks": {},
-      "schedules": [],
+      "schedules": [
+        {
+          "id": 1796177497119,
+          "time": "14:30",
+          "task": "11教A109参加讲座",
+          "status": "pending"
+        }
+      ],
       "meals": {
         "breakfast": "",
         "lunch": "",
@@ -445,5 +452,6 @@
       "startDateKey": "2026-11-13",
       "status": "ongoing"
     }
-  ]
+  ],
+  "memosList": []
 }
