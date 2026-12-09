@@ -456,7 +456,9 @@
       }
     },
     "2026-12-04": {
-      "checks": {},
+      "checks": {
+        "1795328824572": true
+      },
       "schedules": [
         {
           "id": 1796178710256,
@@ -541,6 +543,40 @@
     "2026-12-08": {
       "checks": {
         "1795328765744": true
+      },
+      "schedules": [],
+      "meals": {
+        "breakfast": "",
+        "lunch": "",
+        "dinner": "",
+        "snack": ""
+      },
+      "studies": [],
+      "journal": {
+        "mood": "",
+        "text": ""
+      }
+    },
+    "2026-12-05": {
+      "checks": {
+        "1795328824572": true
+      },
+      "schedules": [],
+      "meals": {
+        "breakfast": "",
+        "lunch": "",
+        "dinner": "",
+        "snack": ""
+      },
+      "studies": [],
+      "journal": {
+        "mood": "",
+        "text": ""
+      }
+    },
+    "2026-12-06": {
+      "checks": {
+        "1795328824572": true
       },
       "schedules": [],
       "meals": {
