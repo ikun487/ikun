@@ -594,6 +594,13 @@
   },
   "goalsList": [
     {
+      "id": 1796779573713,
+      "name": "戒🦌10天",
+      "targetDays": 7,
+      "startDateKey": "2026-12-09",
+      "status": "ongoing"
+    },
+    {
       "id": 101,
       "name": "规律作息与戒端挑战",
       "targetDays": 7,
